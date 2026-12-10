@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Ruins Run</string>
+    <string name="title_activity_main">Ruins Run</string>
+    <string name="package_name">com.studiobandwagon.ruinsrun</string>
+    <string name="custom_url_scheme">com.studiobandwagon.ruinsrun</string>
+</resources>

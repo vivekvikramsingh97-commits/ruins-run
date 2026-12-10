@@ -1,0 +1,29 @@
+{
+  "name": "Ruins Run — Creature Flight",
+  "short_name": "Ruins Run",
+  "description": "Fly your chosen creature through the overgrown ruins in this pixel-art arcade game.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#172b28",
+  "theme_color": "#18302d",
+  "scope": "./",
+  "icons": [
+    {
+      "src": "assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

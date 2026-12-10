@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
+  <meta name="theme-color" content="#18302d" />
+  <meta name="description" content="Fly your chosen creature through the overgrown ruins in this pixel-art arcade game." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Ruins Run" />
+  <link rel="icon" type="image/png" href="assets/icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="assets/icons/icon-180.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <title>Ruins Run — Creature Flight</title>
+  <style>
+    :root{--ink:#1d2c29;--deep:#192725;--moss:#6f916b;--gold:#edbd68;--paper:#ead9ad;--cream:#d8c99f;--pale:#f4eacb}
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#142522;color:var(--pale);font-family:ui-monospace,"SFMono-Regular",Menlo,monospace;touch-action:none;user-select:none}
+    body{display:grid;place-items:center}
+    .game-shell{position:relative;width:min(100vw,56.25vh,480px);height:min(100dvh,177.78vw,850px);overflow:hidden;background:#172b28;isolation:isolate}
+    canvas{display:block;width:100%;height:100%}
+    .topbar{position:absolute;top:max(18px,env(safe-area-inset-top));left:18px;right:18px;display:flex;justify-content:space-between;align-items:center;z-index:2;pointer-events:none}
+    .brand{font-size:11px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;color:#f2dfac;background:#20342f;padding:10px 13px;border:2px solid #71866b;box-shadow:3px 3px 0 #10201d}
+    .sound{pointer-events:auto;border:2px solid #8fa078;width:40px;height:40px;border-radius:0;background:#20342f;color:#f2dfac;font-size:18px;box-shadow:3px 3px 0 #10201d;cursor:pointer}
+    .top-actions{display:flex;gap:8px;pointer-events:auto}
+    .overlay{position:absolute;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;padding:20px;text-align:center;background:rgba(6,17,16,.5);transition:opacity .2s}
+    .overlay.hidden{opacity:0;pointer-events:none}
+    .card{width:min(100%,340px);padding:27px 25px 23px;background:#d8c99f;border:4px solid #f1e4bd;border-radius:2px;box-shadow:6px 6px 0 #101b18,0 15px 30px #071310aa;transform:translateY(-6px)}
+    .card.pick-card>:not(.roster){flex:none}
+    .card.pick-card{width:min(100%,390px);max-height:100%;padding:18px 16px 16px;display:flex;flex-direction:column;transform:none}
+    .card.home-card{width:min(100%,355px);padding:24px 22px 20px;transform:none}
+    .card.panel[hidden]{display:none}
+    .home-card h1{font-size:clamp(28px,8vw,40px);margin-bottom:9px;color:#263934;text-transform:uppercase;line-height:1.1}
+    .home-card .sub{margin-bottom:14px}
+    .menu-buddy{width:104px;height:104px;margin:3px auto 12px;image-rendering:pixelated;animation:buddy-idle 1.1s steps(2,end) infinite}
+    .menu-actions{display:grid;gap:9px;margin-top:12px}
+    .menu-actions .secondary,.secondary{background:#335348;color:#f0dfaf;border-color:#b9bd8d;box-shadow:4px 4px 0 #23392f}
+    .menu-actions .tertiary{background:#6b7351;color:#f0dfaf;border-color:#c9bd87;box-shadow:4px 4px 0 #414b39}
+    .menu-best{margin:12px 0 0;color:#59634d;font-size:10px;font-weight:900;letter-spacing:.12em}
+    .pick-card h1{font-size:clamp(20px,5.6vw,28px);margin-bottom:7px;color:#263934;text-transform:uppercase;line-height:1.15}
+    .pick-card .sub{font-size:11px;margin-bottom:12px;color:#52675b}
+    .roster{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;overflow:auto;overscroll-behavior:contain;padding:3px 3px 9px;margin:0 -3px 9px;scrollbar-width:thin;touch-action:pan-y}
+    .character{min-width:0;border:2px solid #8e9275;border-radius:1px;background:#c5bb91;padding:5px 3px;color:#25352e;font:800 9px ui-monospace,monospace;cursor:pointer;touch-action:manipulation;transition:transform .12s,border-color .12s,background .12s;box-shadow:2px 2px 0 #879077}
+    .character.selected{border-color:#f2bd56;background:#f2dea7;box-shadow:inset 0 0 0 1px #f8edc8,2px 2px 0 #67745d;transform:translateY(-1px)}
+    .character canvas{width:58px;height:58px;margin:0 auto 2px;image-rendering:pixelated;pointer-events:none;animation:buddy-idle 1.15s steps(2,end) infinite}
+    .character:nth-child(even) canvas{animation-delay:-.55s}
+    .character span,.character small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .character small{margin-top:4px;font-size:8px;letter-spacing:.06em;color:#59634d}
+    .character:disabled{cursor:not-allowed}
+    .character.newly-unlocked{animation:unlock-flash .8s steps(2,end) 3}
+    @keyframes buddy-idle{0%,100%{translate:0 0}50%{translate:0 -3px}}
+    @keyframes unlock-flash{0%,100%{border-color:#edbd68;box-shadow:2px 2px 0 #879077}50%{border-color:#fff0b2;background:#fff0b2;box-shadow:0 0 0 4px #edbd6870}}
+    .button:disabled{opacity:.5;box-shadow:0 5px 0 #bb9f92;cursor:default}
+    .character:focus-visible,.button:focus-visible{outline:3px solid #f0bd58;outline-offset:3px}
+    .eyebrow{font-size:9px;font-weight:900;letter-spacing:.2em;text-transform:uppercase;color:#a85439;margin-bottom:9px}
+    h1{font-size:clamp(23px,7vw,34px);line-height:1.08;margin:0 0 12px;font-weight:1000;letter-spacing:.02em;color:#263934;text-transform:uppercase}
+    .sub{font-size:12px;line-height:1.55;margin:0 auto 19px;max-width:260px;color:#52675b}
+    .mascot{height:106px;width:138px;margin:0 auto 12px;display:grid;place-items:center;position:relative}
+    .mascot:before{content:"";position:absolute;bottom:3px;width:95px;height:15px;border-radius:50%;background:#acd8c0}
+    .mascot svg{width:115px;height:105px;position:relative;filter:drop-shadow(0 4px 0 #b4d1b3)}
+    .button{border:3px solid #f6d886;width:100%;padding:13px 12px;border-radius:1px;background:#984b34;color:#ffebbf;font:900 12px ui-monospace,monospace;letter-spacing:.04em;box-shadow:4px 4px 0 #633526;cursor:pointer;touch-action:manipulation;text-transform:uppercase}
+    .button:active{transform:translate(2px,2px);box-shadow:2px 2px 0 #633526}
+    .hint{margin:12px 0 0;font-size:9px;font-weight:800;color:#667461;letter-spacing:.08em}
+    .score{position:absolute;top:calc(max(18px,env(safe-area-inset-top)) + 53px);left:0;right:0;z-index:2;text-align:center;color:#fff0bf;font-size:42px;line-height:1;font-weight:1000;letter-spacing:.03em;text-shadow:3px 3px 0 #20362f,-2px -2px 0 #20362f,2px -2px 0 #20362f,-2px 2px 0 #20362f;pointer-events:none;opacity:0;transition:opacity .2s}
+    .score.show{opacity:1}
+    .toast{position:absolute;bottom:max(22px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);white-space:nowrap;z-index:2;background:#20342f;padding:9px 12px;border:2px solid #84906c;font-weight:900;font-size:9px;letter-spacing:.12em;color:#f0dfaf;box-shadow:3px 3px 0 #10201d;pointer-events:none}
+    .toast.hide{display:none}
+    @media (min-width:600px){.game-shell{border:3px solid #6a8068;box-shadow:0 20px 70px #0009}}
+  </style>
+</head>
+<body>
+  <main class="game-shell" aria-label="Ruins Run creature flight game">
+    <canvas id="game" aria-label="Tap to flap and dodge obstacles"></canvas>
+    <div class="topbar"><div class="brand">✦ Ruins Run</div><div class="top-actions"><button class="sound" id="music" aria-label="Turn music off" aria-pressed="true">♫</button><button class="sound" id="sound" aria-label="Toggle sound">♪</button></div></div>
+    <div class="score" id="score">0</div>
+    <div class="toast" id="toast">TAP TO FLAP</div>
+    <section class="overlay" id="overlay">
+      <div class="card home-card panel" id="homePanel">
+        <div class="eyebrow">A ruins arcade flight</div>
+        <h1>Ruins Run</h1>
+        <p class="sub">Choose a creature and flap through the ancient forest ruins.</p>
+        <canvas class="menu-buddy" id="menuBuddy" width="256" height="256" aria-hidden="true"></canvas>
+        <div class="menu-actions"><button class="button" id="playMenu">Play</button><button class="button secondary" id="chooseMenu">Choose creature</button><button class="button tertiary" id="helpMenu">How to play</button></div>
+        <p class="menu-best" id="menuBest">PERSONAL BEST · 0</p>
+      </div>
+      <div class="card pick-card panel" id="pickerPanel" hidden>
+        <div class="eyebrow" id="eyebrow">Expedition start</div>
+        <h1 id="title">Choose your<br>companion</h1>
+        <p class="sub" id="subtitle">Reach a best of 100 to unlock Fernwhirl and Canopelle. Reach 500 for Elder Canopelle.</p>
+        <div class="roster" id="roster" aria-label="Choose a character"></div>
+        <button class="button" id="start">Choose a character above</button>
+        <button class="button secondary" id="backMenu" style="margin-top:9px">Back to menu</button>
+        <p class="hint" id="hint">TAP A SPRITE · THEN START</p>
+      </div>
+      <div class="card home-card panel" id="helpPanel" hidden><div class="eyebrow">Quick guide</div><h1>How to play</h1><p class="sub">Tap anywhere while flying to flap upward. Thread the gaps between the stone gates and build your high score.</p><p class="sub">Fernwhirl and Canopelle unlock at a best of 100. Elder Canopelle unlocks at 500.</p><button class="button" id="helpBack">Got it</button></div>
+    </section>
+  </main>
+<script>
+(()=>{
+  const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+  const overlay=document.getElementById('overlay'), startBtn=document.getElementById('start'),scoreEl=document.getElementById('score'),toast=document.getElementById('toast');
+  let W=0,H=0,dpr=1,state='menu',score=0,best=+(localStorage.getItem('pocketFlierBest')||0),last=0,frame=0,soundOn=true,audio,musicOn=localStorage.getItem('pocketFlierMusic')!=='off',musicTimer=0,musicIndex=0;
+  let bird, pipes, particles, groundX=0;
+  const ruins=new Image();ruins.src='./assets/ruins-bg.png';
+  const characters=[{name:'Mossflit',file:'001_mossflit.png'},{name:'Fernwhirl',file:'002_fernwhirl.png',unlock:100},{name:'Canopelle',file:'003_canopelle.png',unlock:100},{name:'Glimbug',file:'004_glimbug.png'},{name:'Lampelytra',file:'005_lampelytra.png'},{name:'Pharolith',file:'006_pharolith.png'},{name:'Pebblehoot',file:'007_pebblehoot.png'},{name:'Statuowl',file:'008_statuowl.png'},{name:'Obeliskowl',file:'009_obeliskowl.png'},{name:'Mangobit',file:'010_mangobit.png'},{name:'Pulpwing',file:'011_pulpwing.png'},{name:'Orchardusk',file:'012_orchardusk.png'},{name:'Skipfin',file:'013_skipfin.png'},{name:'Rillglider',file:'014_rillglider.png'},{name:'Cascadrift',file:'015_cascadrift.png'},{name:'Thrumlet',file:'016_thrumlet.png'},{name:'Gemwhirr',file:'017_gemwhirr.png'},{name:'Sapphum',file:'018_sapphum.png'},{name:'Whirlshell',file:'019_whirlshell.png'},{name:'Spirocopt',file:'020_spirocopt.png'},{name:'Helixara',file:'021_helixara.png'},{name:'Paraleap',file:'022_paraleap.png'},{name:'Driftoad',file:'023_driftoad.png'},{name:'Canopond',file:'024_canopond.png'},{name:'Runebble',file:'025_runebble.png'},{name:'Glyphloat',file:'026_glyphloat.png'},{name:'Keystorm',file:'027_keystorm.png'},{name:'Ribbonix',file:'028_ribbonix.png'},{name:'Plumecoil',file:'029_plumecoil.png'},{name:'Quetzaline',file:'030_quetzaline.png'},{name:'Tikibeak',file:'031_tikibeak.png'},{name:'Bananook',file:'032_bananook.png'},{name:'Maracaw',file:'033_maracaw.png'},{name:'Elder Canopelle',file:'034_elder-canopelle.png',unlock:500}];
+  const roster=document.getElementById('roster');let selected=-1,sprites=[],unlockedState=[];
+  async function prepareSprites(){const loaded=await Promise.all(characters.map(({file})=>{const image=new Image();image.src='./assets/creatures/'+file;return image.decode().then(()=>image).catch(()=>null)}));sprites=characters.map((_,i)=>{const c=document.createElement('canvas');c.width=256;c.height=256;const g=c.getContext('2d');g.imageSmoothingEnabled=false;const image=loaded[i];if(image){const scale=Math.min(224/image.naturalWidth,224/image.naturalHeight),w=image.naturalWidth*scale,h=image.naturalHeight*scale;g.drawImage(image,(256-w)/2,(256-h)/2,w,h)}return c});characters.forEach(({name,unlock},i)=>{const b=document.createElement('button');b.type='button';b.className='character';b.setAttribute('aria-pressed','false');b.setAttribute('aria-label',name+(unlock?' unlocks at high score '+unlock:''));const c=document.createElement('canvas');c.width=256;c.height=256;c.getContext('2d').drawImage(sprites[i],0,0);const label=document.createElement('span');label.textContent=name;const status=document.createElement('small');status.className='unlock-label';b.append(c,label,status);b.addEventListener('click',()=>choose(i));roster.appendChild(b)});document.getElementById('menuBuddy').getContext('2d').drawImage(sprites[0],0,0);refreshLocks(false)}
+  function refreshLocks(animate){document.getElementById('menuBest').textContent='PERSONAL BEST · '+best;if(state==='ready')document.getElementById('eyebrow').textContent='PERSONAL BEST · '+best;characters.forEach(({name,unlock},i)=>{const b=roster.children[i];if(!b)return;const open=best>=(unlock||0),wasOpen=unlockedState[i];b.disabled=!open;b.classList.toggle('locked',!open);b.querySelector('.unlock-label').textContent=open?(unlock?'UNLOCKED · BEST '+best:'AVAILABLE'):'LOCKED · '+unlock;if(animate&&open&&!wasOpen){b.classList.add('newly-unlocked');setTimeout(()=>b.classList.remove('newly-unlocked'),2400)}unlockedState[i]=open})}
+  function choose(i){if(best<characters[i].unlock)return;selected=i;[...roster.children].forEach((b,n)=>{b.classList.toggle('selected',n===i);b.setAttribute('aria-pressed',n===i?'true':'false')});startBtn.textContent='Fly with '+characters[i].name}
+  prepareSprites().catch(()=>{document.getElementById('subtitle').textContent='The creature sprites could not be loaded. Reload the game to try again.'});
+  const rand=(a,b)=>a+Math.random()*(b-a), clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  function resize(){const r=canvas.getBoundingClientRect();dpr=Math.min(devicePixelRatio||1,2);W=r.width;H=r.height;canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);}
+  addEventListener('resize',resize);resize();
+  function init(){bird={x:W*.29,y:H*.43,vy:0,r:19,rot:0};pipes=[];particles=[];score=0;frame=0;groundX=0;scoreEl.textContent='0'} init();
+  function flap(){if(state!=='playing')return;bird.vy=-H*.52;for(let i=0;i<5;i++)particles.push({x:bird.x-17,y:bird.y+rand(-7,8),vx:rand(-90,-25),vy:rand(-45,45),life:.45,color:['#a9bd70','#e8bd62','#8ec3ae'][i%3]});playTone(520,.045,'triangle')}
+  function showPanel(which){document.getElementById('homePanel').hidden=which!=='home';document.getElementById('pickerPanel').hidden=which!=='picker';document.getElementById('helpPanel').hidden=which!=='help';overlay.classList.remove('hidden')}
+  function showPicker(){startMusic();state='ready';document.getElementById('eyebrow').textContent='PERSONAL BEST · '+best;document.getElementById('title').innerHTML='Choose your<br>companion';document.getElementById('subtitle').textContent='Reach a best of 100 to unlock Fernwhirl and Canopelle. Reach 500 for Elder Canopelle.';document.getElementById('hint').textContent='TAP A SPRITE · THEN START';showPanel('picker')}
+  function showHome(){state='menu';showPanel('home');refreshLocks(false);scoreEl.classList.remove('show');toast.classList.add('hide')}
+  function begin(){if(selected<0)return;init();state='playing';overlay.classList.add('hidden');toast.classList.remove('hide');scoreEl.classList.add('show');flap()}
+  function end(){if(state!=='playing')return;state='over';playTone(150,.16,'sawtooth');if(score>best){best=score;localStorage.setItem('pocketFlierBest',best)}refreshLocks(true);const lastName=characters[selected].name;selected=-1;[...roster.children].forEach(b=>{b.classList.remove('selected');b.setAttribute('aria-pressed','false')});startBtn.textContent='Choose a character above';showPanel('picker');scoreEl.classList.remove('show');toast.classList.add('hide');document.getElementById('eyebrow').textContent='Flight complete · best '+best;document.getElementById('title').innerHTML='Nice flying!<br>'+score+' '+(score===1?'gate':'gates');document.getElementById('subtitle').textContent=lastName+' made it through '+score+' stone '+(score===1?'gate':'gates')+'. Choose a buddy for your next flight.';document.getElementById('hint').textContent='CHOOSE A CHARACTER TO PLAY AGAIN'}
+  function input(e){if(e?.target?.closest?.('button'))return;if(state==='ready'||state==='over'){begin();return}if(state==='playing')flap()}
+  canvas.addEventListener('pointerdown',e=>{e.preventDefault();input(e)});overlay.addEventListener('pointerdown',e=>{if(e.target===overlay)input(e)});startBtn.addEventListener('click',e=>{e.stopPropagation();if(state==='ready'||state==='over'){if(selected<0){document.getElementById('hint').textContent='TAP A SPRITE ABOVE TO CHOOSE YOUR BUDDY';roster.scrollTo({top:0,behavior:'smooth'});roster.children[0]?.focus({preventScroll:true});return}begin()}});
+  document.getElementById('playMenu').addEventListener('click',()=>showPicker());document.getElementById('chooseMenu').addEventListener('click',()=>showPicker());document.getElementById('helpMenu').addEventListener('click',()=>{startMusic();showPanel('help')});document.getElementById('helpBack').addEventListener('click',()=>showHome());document.getElementById('backMenu').addEventListener('click',()=>showHome());
+  addEventListener('keydown',e=>{if(['Space','ArrowUp','KeyW'].includes(e.code)){e.preventDefault();if(state!=='playing')begin();else flap()}});
+  document.getElementById('sound').addEventListener('click',e=>{soundOn=!soundOn;e.currentTarget.textContent=soundOn?'♫':'♪';e.currentTarget.setAttribute('aria-label',soundOn?'Mute sound':'Enable sound')});
+  const musicButton=document.getElementById('music');
+  musicButton.textContent=musicOn?'♫':'♪';musicButton.setAttribute('aria-label',musicOn?'Turn music off':'Turn music on');musicButton.setAttribute('aria-pressed',String(musicOn));
+  musicButton.addEventListener('click',()=>{musicOn=!musicOn;localStorage.setItem('pocketFlierMusic',musicOn?'on':'off');musicButton.textContent=musicOn?'♫':'♪';musicButton.setAttribute('aria-label',musicOn?'Turn music off':'Turn music on');musicButton.setAttribute('aria-pressed',String(musicOn));if(musicOn)startMusic();else stopMusic()});
+  function stopMusic(){if(musicTimer){clearInterval(musicTimer);musicTimer=0}}
+  function musicNote(midi,duration,type,volume,when){if(!midi||!audio)return;const oscillator=audio.createOscillator(),gain=audio.createGain();oscillator.type=type;oscillator.frequency.value=440*Math.pow(2,(midi-69)/12);gain.gain.setValueAtTime(.0001,when);gain.gain.exponentialRampToValueAtTime(volume,when+.015);gain.gain.exponentialRampToValueAtTime(.0001,when+duration);oscillator.connect(gain);gain.connect(audio.destination);oscillator.start(when);oscillator.stop(when+duration+.02)}
+  function startMusic(){if(!musicOn||musicTimer)return;try{audio ||=new AudioContext();audio.resume();const melody=[79,83,86,null,83,79,null,74,76,null,79,83,86,null,83,null,74,79,83,null,79,76,null,72,71,null,74,79,83,79,76,null],bass=[55,50,52,48,55,50,57,48],arp=[67,62,64,60,67,62,69,60],step=.25;const tick=()=>{const now=audio.currentTime+.035,note=melody[musicIndex];musicNote(note,.19,'square',.012,now);if(musicIndex%4===0){const chord=(musicIndex/4)|0;musicNote(bass[chord],.42,'triangle',.022,now);musicNote(arp[chord],.18,'triangle',.009,now+.12)}musicIndex=(musicIndex+1)%melody.length};tick();musicTimer=setInterval(tick,step*1000)}catch{}}
+  function playTone(freq,duration,type){if(!soundOn)return;try{audio ||=new AudioContext();const o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(.035,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+duration);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+duration)}catch{}}
+  function bg(){
+    if(ruins.complete&&ruins.naturalWidth){const scale=Math.max(W/ruins.naturalWidth,H/ruins.naturalHeight),dw=ruins.naturalWidth*scale,dh=ruins.naturalHeight*scale;ctx.imageSmoothingEnabled=false;ctx.drawImage(ruins,(W-dw)/2,(H-dh)/2,dw,dh)}else{const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#142b29');g.addColorStop(1,'#45634a');ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
+    const shade=ctx.createLinearGradient(0,0,0,H);shade.addColorStop(0,'rgba(7,18,16,.26)');shade.addColorStop(.35,'rgba(9,21,18,.02)');shade.addColorStop(.78,'rgba(8,19,17,.08)');shade.addColorStop(1,'rgba(5,13,12,.28)');ctx.fillStyle=shade;ctx.fillRect(0,0,W,H);
+  }
+  const stonePalette=['#536258','#647266','#718071','#48574e','#7a806c','#566257','#68715f'];
+  function stoneWall(x,y,w,h,seed){
+    const tile=12,left=Math.round(x),top=Math.floor(y),right=left+w,bottom=top+h;ctx.fillStyle='#293a34';ctx.fillRect(left,top,w,h);
+    for(let row=0,yy=top;yy<bottom;row++,yy+=tile){const offset=row%2?6:0;for(let col=-1,xx=left-tile+offset;xx<right;col++,xx+=tile){const key=Math.abs((row*19+col*37+seed*13)%17);ctx.fillStyle=stonePalette[key%stonePalette.length];ctx.fillRect(xx+1,yy+1,tile-2,Math.min(tile-2,bottom-yy));if(key%4===0){ctx.fillStyle='#849078';ctx.fillRect(xx+2,yy+2,4,2)}if(key===7||key===13){ctx.fillStyle='#345342';ctx.fillRect(xx+3,yy+tile-4,5,2)}if(key===10){ctx.fillStyle='#34463e';ctx.fillRect(xx+8,yy+4,2,4)}}}
+  }
+  function stoneGate(x,yTop,gap,seed){
+    const w=Math.round(W*.17),bottom=yTop+gap,px=Math.round(x);stoneWall(px,0,w,yTop+4,seed);stoneWall(px,bottom,w,H-68-bottom,seed+5);
+    ctx.fillStyle='#26352f';ctx.fillRect(px-5,yTop-7,w+10,15);ctx.fillRect(px-5,bottom-6,w+10,15);
+    ctx.fillStyle='#7a806b';ctx.fillRect(px-4,yTop-7,w+8,4);ctx.fillRect(px-4,bottom-6,w+8,4);
+    ctx.fillStyle='#53614f';ctx.fillRect(px-2,yTop+7,w+4,3);ctx.fillRect(px-2,bottom+7,w+4,3);
+    for(let n=0;n<3;n++){const vx=px+8+((seed*11+n*31)%(Math.max(12,w-16))),vy=(n%2===0?Math.max(5,yTop-34-n*13):bottom+18+n*10);ctx.fillStyle='#34563e';for(let k=0;k<4;k++){ctx.fillRect(vx+(k%2?4:-2),vy+k*7,3,7);if(k<3)ctx.fillStyle=k%2?'#6d8a52':'#4a7048'}ctx.fillStyle='#d7a55a';ctx.fillRect(vx+7,vy+10,3,3)}
+    ctx.fillStyle='#c7b783';ctx.fillRect(px+8,yTop-5,4,3);ctx.fillRect(px+w-13,bottom+10,4,3);
+  }
+  function drawBuddy(){if(!sprites[selected])return;ctx.save();ctx.translate(bird.x,bird.y+Math.round(Math.sin(frame*.22)*2));ctx.rotate(bird.rot);ctx.scale(1,1+Math.sin(frame*.16)*.035);ctx.imageSmoothingEnabled=false;ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.drawImage(sprites[selected],-bird.r*1.6,-bird.r*1.6,bird.r*3.2,bird.r*3.2);ctx.restore()}
+  function update(dt){if(state!=='playing')return;frame+=dt*60;bird.vy+=H*1.45*dt;bird.y+=bird.vy*dt;bird.rot=clamp(bird.vy/(H*.75),-.48,1.05);const speed=W*.48,gap=H*.245;if(!pipes.length||pipes[pipes.length-1].x<W*.56){const top=rand(H*.13,H*.46);pipes.push({x:W+20,top,gap,passed:false,seed:frame|0})}for(const p of pipes){p.x-=speed*dt;const bx=bird.x,by=bird.y,r=bird.r*.78,pw=W*.17;if(bx+r>p.x-4&&bx-r<p.x+pw+4&&(by-r<p.top||by+r>p.top+p.gap))end();if(!p.passed&&p.x+pw<bx){p.passed=true;score++;scoreEl.textContent=score;playTone(760,.075,'sine')}}pipes=pipes.filter(p=>p.x>-W*.2);if(bird.y<6||bird.y>H-70)end();for(const q of particles){q.x+=q.vx*dt;q.y+=q.vy*dt;q.life-=dt}particles=particles.filter(q=>q.life>0);groundX=(groundX+speed*dt)%22}
+  function ground(){ctx.fillStyle='#263a33';ctx.fillRect(0,H-65,W,65);ctx.fillStyle='#506b48';ctx.fillRect(0,H-68,W,8);ctx.fillStyle='#8a946c';for(let x=-22-groundX;x<W+22;x+=22){ctx.fillRect(x,H-54,20,15);ctx.fillStyle='#66745b';ctx.fillRect(x+2,H-52,7,3);ctx.fillStyle='#8a946c';ctx.fillRect(x+1,H-34,20,15);ctx.fillStyle='#69735b';ctx.fillRect(x+12,H-32,6,3);ctx.fillStyle='#294538';ctx.fillRect(x+4,H-65,3,4);ctx.fillRect(x+16,H-63,2,4);ctx.fillStyle='#8a946c'}ctx.fillStyle='#172522';ctx.fillRect(0,H-5,W,5)}
+  function draw(dt){bg();for(const p of pipes)stoneGate(p.x,p.top,p.gap,p.seed);ground();for(const q of particles){ctx.globalAlpha=clamp(q.life*2,0,1);ctx.fillStyle=q.color;ctx.fillRect(Math.round(q.x),Math.round(q.y),4,4)}ctx.globalAlpha=1;if(state==='playing'||state==='ready')drawBuddy()}
+  function loop(t){const dt=Math.min((t-last)/1000||0,.035);last=t;update(dt);draw(dt);requestAnimationFrame(loop)}requestAnimationFrame(loop);
+  if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,67 @@
+name: Build Android and iOS apps
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci
+      - run: npx cap sync android
+      - name: Build test APK
+        working-directory: android
+        run: bash ./gradlew assembleDebug --no-daemon
+      - name: Verify APK
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk Ruins-Run-Android.apk
+          TOOLS=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          $TOOLS/apksigner verify --verbose Ruins-Run-Android.apk
+          $TOOLS/aapt dump badging Ruins-Run-Android.apk | head -5
+      - uses: actions/upload-artifact@v4
+        with: { name: android, path: Ruins-Run-Android.apk, if-no-files-found: error }
+
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx cap sync ios
+      - name: Package Xcode project (iPhone and iPad)
+        run: zip -qry Ruins-Run-iOS-iPad-Xcode-Project.zip ios
+      - name: Check that it compiles for iPhone and iPad (unsigned)
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+          ditto -c -k --keepParent build/Build/Products/Debug-iphonesimulator/App.app Ruins-Run-iOS-Simulator.zip
+      - uses: actions/upload-artifact@v4
+        with: { name: ios, path: Ruins-Run-iOS-*.zip, if-no-files-found: error }
+
+  release:
+    needs: [android, ios]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { merge-multiple: true }
+      - name: Publish downloads
+        run: |
+          gh release view test-build >/dev/null 2>&1 || gh release create test-build --target "$GITHUB_SHA" --prerelease --title "Ruins Run test build" --notes "Android: install the APK. iPhone/iPad: open the Xcode project on a Mac and sign it with your Apple account. The Simulator zip runs only in Xcode's Simulator."
+          gh release upload test-build Ruins-Run-* --clobber

@@ -1,0 +1,141 @@
+[
+ {
+  "name": "Mossflit",
+  "file": "001_mossflit.png"
+ },
+ {
+  "name": "Fernwhirl",
+  "file": "002_fernwhirl.png",
+  "unlock": 100
+ },
+ {
+  "name": "Canopelle",
+  "file": "003_canopelle.png",
+  "unlock": 100
+ },
+ {
+  "name": "Glimbug",
+  "file": "004_glimbug.png"
+ },
+ {
+  "name": "Lampelytra",
+  "file": "005_lampelytra.png"
+ },
+ {
+  "name": "Pharolith",
+  "file": "006_pharolith.png"
+ },
+ {
+  "name": "Pebblehoot",
+  "file": "007_pebblehoot.png"
+ },
+ {
+  "name": "Statuowl",
+  "file": "008_statuowl.png"
+ },
+ {
+  "name": "Obeliskowl",
+  "file": "009_obeliskowl.png"
+ },
+ {
+  "name": "Mangobit",
+  "file": "010_mangobit.png"
+ },
+ {
+  "name": "Pulpwing",
+  "file": "011_pulpwing.png"
+ },
+ {
+  "name": "Orchardusk",
+  "file": "012_orchardusk.png"
+ },
+ {
+  "name": "Skipfin",
+  "file": "013_skipfin.png"
+ },
+ {
+  "name": "Rillglider",
+  "file": "014_rillglider.png"
+ },
+ {
+  "name": "Cascadrift",
+  "file": "015_cascadrift.png"
+ },
+ {
+  "name": "Thrumlet",
+  "file": "016_thrumlet.png"
+ },
+ {
+  "name": "Gemwhirr",
+  "file": "017_gemwhirr.png"
+ },
+ {
+  "name": "Sapphum",
+  "file": "018_sapphum.png"
+ },
+ {
+  "name": "Whirlshell",
+  "file": "019_whirlshell.png"
+ },
+ {
+  "name": "Spirocopt",
+  "file": "020_spirocopt.png"
+ },
+ {
+  "name": "Helixara",
+  "file": "021_helixara.png"
+ },
+ {
+  "name": "Paraleap",
+  "file": "022_paraleap.png"
+ },
+ {
+  "name": "Driftoad",
+  "file": "023_driftoad.png"
+ },
+ {
+  "name": "Canopond",
+  "file": "024_canopond.png"
+ },
+ {
+  "name": "Runebble",
+  "file": "025_runebble.png"
+ },
+ {
+  "name": "Glyphloat",
+  "file": "026_glyphloat.png"
+ },
+ {
+  "name": "Keystorm",
+  "file": "027_keystorm.png"
+ },
+ {
+  "name": "Ribbonix",
+  "file": "028_ribbonix.png"
+ },
+ {
+  "name": "Plumecoil",
+  "file": "029_plumecoil.png"
+ },
+ {
+  "name": "Quetzaline",
+  "file": "030_quetzaline.png"
+ },
+ {
+  "name": "Tikibeak",
+  "file": "031_tikibeak.png"
+ },
+ {
+  "name": "Bananook",
+  "file": "032_bananook.png"
+ },
+ {
+  "name": "Maracaw",
+  "file": "033_maracaw.png"
+ },
+ {
+  "name": "Elder Canopelle",
+  "file": "034_elder-canopelle.png",
+  "unlock": 500
+ }
+]

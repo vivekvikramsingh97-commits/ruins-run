@@ -1,0 +1,8 @@
+{
+  "appId": "com.studiobandwagon.ruinsrun",
+  "appName": "Ruins Run",
+  "webDir": "outputs",
+  "backgroundColor": "#142522",
+  "ios": { "contentInset": "never", "preferredContentMode": "mobile" },
+  "android": { "allowMixedContent": false }
+}
