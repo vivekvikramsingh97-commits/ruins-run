@@ -12,6 +12,7 @@
   <link rel="apple-touch-icon" href="assets/icons/icon-180.png" />
   <link rel="manifest" href="manifest.webmanifest" />
   <title>Ruins Run — Creature Flight</title>
+  <meta name="claude:search" content="Ruins Run is a portrait pixel-art arcade flyer. Pick one of 34 original creatures and tap to fly it through stone gates in overgrown ruins, unlocking more creatures as your best score grows. Similar to Flappy Bird style one-tap games." />
   <style>
     :root{--ink:#1d2c29;--deep:#192725;--moss:#6f916b;--gold:#edbd68;--paper:#ead9ad;--cream:#d8c99f;--pale:#f4eacb}
     *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -66,6 +67,26 @@
     .toast{position:absolute;bottom:max(22px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);white-space:nowrap;z-index:2;background:#20342f;padding:9px 12px;border:2px solid #84906c;font-weight:900;font-size:9px;letter-spacing:.12em;color:#f0dfaf;box-shadow:3px 3px 0 #10201d;pointer-events:none}
     .toast.hide{display:none}
     @media (min-width:600px){.game-shell{border:3px solid #6a8068;box-shadow:0 20px 70px #0009}}
+    /* Full-screen on phones: the shell fills the real visible viewport; nothing scrolls. */
+    html,body{position:fixed;inset:0;overscroll-behavior:none;height:var(--app-h,100dvh)}
+    .game-shell{width:100vw;height:var(--app-h,100dvh)}
+    .overlay{padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+    .card{max-height:100%;overflow:hidden}
+    .card.pick-card{height:100%;width:min(100%,430px)}
+    .roster{overflow:hidden;align-content:start;touch-action:none;margin:0 0 8px;padding:2px}
+    .character{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:3px 2px}
+    .character canvas{width:var(--sp,58px);height:var(--sp,58px);margin:0}
+    .character span{max-width:100%;font-size:clamp(7px,calc(var(--sp,58px)*.16),10px)}
+    .character small{margin-top:0;max-width:100%;font-size:7px}
+    .roster.compact .character small{display:none}
+    .character.locked{background:#a9a385;border-style:dashed}
+    .character.locked canvas{filter:brightness(.25) saturate(0);animation:none}
+    .character.locked span{color:#5d6150}
+    @media (max-height:700px){.card.home-card{padding:16px 18px 14px}.menu-buddy{width:84px;height:84px;margin:0 auto 8px}.home-card .sub{margin-bottom:8px}.menu-actions{gap:7px;margin-top:8px}.button{padding:11px 10px}.pick-card .sub{margin-bottom:8px}.pick-card h1{font-size:20px}}
+    @media (max-height:560px){.menu-buddy{display:none}.eyebrow{margin-bottom:5px}.hint{display:none}}
+    /* Larger screens without touch keep a phone-shaped frame at full height. */
+    @media (min-width:600px) and (hover:hover) and (pointer:fine){.game-shell{width:min(100vw,calc(var(--app-h,100dvh)*.5625),520px);height:min(var(--app-h,100dvh),925px)}}
+    @media not ((min-width:600px) and (hover:hover) and (pointer:fine)){.game-shell{border:0!important;box-shadow:none!important}}
   </style>
 </head>
 <body>
@@ -99,7 +120,8 @@
 (()=>{
   const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
   const overlay=document.getElementById('overlay'), startBtn=document.getElementById('start'),scoreEl=document.getElementById('score'),toast=document.getElementById('toast');
-  let W=0,H=0,dpr=1,state='menu',score=0,best=+(localStorage.getItem('pocketFlierBest')||0),last=0,frame=0,soundOn=true,audio,musicOn=localStorage.getItem('pocketFlierMusic')!=='off',musicTimer=0,musicIndex=0;
+  const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+  let W=0,H=0,dpr=1,state='menu',score=0,best=+(LS.get('pocketFlierBest')||0),last=0,frame=0,soundOn=true,audio,musicOn=LS.get('pocketFlierMusic')!=='off',musicTimer=0,musicIndex=0;
   let bird, pipes, particles, groundX=0;
   const ruins=new Image();ruins.src='./assets/ruins-bg.png';
   const characters=[{name:'Mossflit',file:'001_mossflit.png'},{name:'Fernwhirl',file:'002_fernwhirl.png',unlock:100},{name:'Canopelle',file:'003_canopelle.png',unlock:100},{name:'Glimbug',file:'004_glimbug.png'},{name:'Lampelytra',file:'005_lampelytra.png'},{name:'Pharolith',file:'006_pharolith.png'},{name:'Pebblehoot',file:'007_pebblehoot.png'},{name:'Statuowl',file:'008_statuowl.png'},{name:'Obeliskowl',file:'009_obeliskowl.png'},{name:'Mangobit',file:'010_mangobit.png'},{name:'Pulpwing',file:'011_pulpwing.png'},{name:'Orchardusk',file:'012_orchardusk.png'},{name:'Skipfin',file:'013_skipfin.png'},{name:'Rillglider',file:'014_rillglider.png'},{name:'Cascadrift',file:'015_cascadrift.png'},{name:'Thrumlet',file:'016_thrumlet.png'},{name:'Gemwhirr',file:'017_gemwhirr.png'},{name:'Sapphum',file:'018_sapphum.png'},{name:'Whirlshell',file:'019_whirlshell.png'},{name:'Spirocopt',file:'020_spirocopt.png'},{name:'Helixara',file:'021_helixara.png'},{name:'Paraleap',file:'022_paraleap.png'},{name:'Driftoad',file:'023_driftoad.png'},{name:'Canopond',file:'024_canopond.png'},{name:'Runebble',file:'025_runebble.png'},{name:'Glyphloat',file:'026_glyphloat.png'},{name:'Keystorm',file:'027_keystorm.png'},{name:'Ribbonix',file:'028_ribbonix.png'},{name:'Plumecoil',file:'029_plumecoil.png'},{name:'Quetzaline',file:'030_quetzaline.png'},{name:'Tikibeak',file:'031_tikibeak.png'},{name:'Bananook',file:'032_bananook.png'},{name:'Maracaw',file:'033_maracaw.png'},{name:'Elder Canopelle',file:'034_elder-canopelle.png',unlock:500}];
@@ -117,7 +139,7 @@
   function showPicker(){startMusic();state='ready';document.getElementById('eyebrow').textContent='PERSONAL BEST · '+best;document.getElementById('title').innerHTML='Choose your<br>companion';document.getElementById('subtitle').textContent='Reach a best of 100 to unlock Fernwhirl and Canopelle. Reach 500 for Elder Canopelle.';document.getElementById('hint').textContent='TAP A SPRITE · THEN START';showPanel('picker')}
   function showHome(){state='menu';showPanel('home');refreshLocks(false);scoreEl.classList.remove('show');toast.classList.add('hide')}
   function begin(){if(selected<0)return;init();state='playing';overlay.classList.add('hidden');toast.classList.remove('hide');scoreEl.classList.add('show');flap()}
-  function end(){if(state!=='playing')return;state='over';playTone(150,.16,'sawtooth');if(score>best){best=score;localStorage.setItem('pocketFlierBest',best)}refreshLocks(true);const lastName=characters[selected].name;selected=-1;[...roster.children].forEach(b=>{b.classList.remove('selected');b.setAttribute('aria-pressed','false')});startBtn.textContent='Choose a character above';showPanel('picker');scoreEl.classList.remove('show');toast.classList.add('hide');document.getElementById('eyebrow').textContent='Flight complete · best '+best;document.getElementById('title').innerHTML='Nice flying!<br>'+score+' '+(score===1?'gate':'gates');document.getElementById('subtitle').textContent=lastName+' made it through '+score+' stone '+(score===1?'gate':'gates')+'. Choose a buddy for your next flight.';document.getElementById('hint').textContent='CHOOSE A CHARACTER TO PLAY AGAIN'}
+  function end(){if(state!=='playing')return;state='over';playTone(150,.16,'sawtooth');if(score>best){best=score;LS.set('pocketFlierBest',best)}refreshLocks(true);const lastName=characters[selected].name;selected=-1;[...roster.children].forEach(b=>{b.classList.remove('selected');b.setAttribute('aria-pressed','false')});startBtn.textContent='Choose a character above';showPanel('picker');scoreEl.classList.remove('show');toast.classList.add('hide');document.getElementById('eyebrow').textContent='Flight complete · best '+best;document.getElementById('title').innerHTML='Nice flying!<br>'+score+' '+(score===1?'gate':'gates');document.getElementById('subtitle').textContent=lastName+' made it through '+score+' stone '+(score===1?'gate':'gates')+'. Choose a buddy for your next flight.';document.getElementById('hint').textContent='CHOOSE A CHARACTER TO PLAY AGAIN'}
   function input(e){if(e?.target?.closest?.('button'))return;if(state==='ready'||state==='over'){begin();return}if(state==='playing')flap()}
   canvas.addEventListener('pointerdown',e=>{e.preventDefault();input(e)});overlay.addEventListener('pointerdown',e=>{if(e.target===overlay)input(e)});startBtn.addEventListener('click',e=>{e.stopPropagation();if(state==='ready'||state==='over'){if(selected<0){document.getElementById('hint').textContent='TAP A SPRITE ABOVE TO CHOOSE YOUR BUDDY';roster.scrollTo({top:0,behavior:'smooth'});roster.children[0]?.focus({preventScroll:true});return}begin()}});
   document.getElementById('playMenu').addEventListener('click',()=>showPicker());document.getElementById('chooseMenu').addEventListener('click',()=>showPicker());document.getElementById('helpMenu').addEventListener('click',()=>{startMusic();showPanel('help')});document.getElementById('helpBack').addEventListener('click',()=>showHome());document.getElementById('backMenu').addEventListener('click',()=>showHome());
@@ -125,7 +147,7 @@
   document.getElementById('sound').addEventListener('click',e=>{soundOn=!soundOn;e.currentTarget.textContent=soundOn?'♫':'♪';e.currentTarget.setAttribute('aria-label',soundOn?'Mute sound':'Enable sound')});
   const musicButton=document.getElementById('music');
   musicButton.textContent=musicOn?'♫':'♪';musicButton.setAttribute('aria-label',musicOn?'Turn music off':'Turn music on');musicButton.setAttribute('aria-pressed',String(musicOn));
-  musicButton.addEventListener('click',()=>{musicOn=!musicOn;localStorage.setItem('pocketFlierMusic',musicOn?'on':'off');musicButton.textContent=musicOn?'♫':'♪';musicButton.setAttribute('aria-label',musicOn?'Turn music off':'Turn music on');musicButton.setAttribute('aria-pressed',String(musicOn));if(musicOn)startMusic();else stopMusic()});
+  musicButton.addEventListener('click',()=>{musicOn=!musicOn;LS.set('pocketFlierMusic',musicOn?'on':'off');musicButton.textContent=musicOn?'♫':'♪';musicButton.setAttribute('aria-label',musicOn?'Turn music off':'Turn music on');musicButton.setAttribute('aria-pressed',String(musicOn));if(musicOn)startMusic();else stopMusic()});
   function stopMusic(){if(musicTimer){clearInterval(musicTimer);musicTimer=0}}
   function musicNote(midi,duration,type,volume,when){if(!midi||!audio)return;const oscillator=audio.createOscillator(),gain=audio.createGain();oscillator.type=type;oscillator.frequency.value=440*Math.pow(2,(midi-69)/12);gain.gain.setValueAtTime(.0001,when);gain.gain.exponentialRampToValueAtTime(volume,when+.015);gain.gain.exponentialRampToValueAtTime(.0001,when+duration);oscillator.connect(gain);gain.connect(audio.destination);oscillator.start(when);oscillator.stop(when+duration+.02)}
   function startMusic(){if(!musicOn||musicTimer)return;try{audio ||=new AudioContext();audio.resume();const melody=[79,83,86,null,83,79,null,74,76,null,79,83,86,null,83,null,74,79,83,null,79,76,null,72,71,null,74,79,83,79,76,null],bass=[55,50,52,48,55,50,57,48],arp=[67,62,64,60,67,62,69,60],step=.25;const tick=()=>{const now=audio.currentTime+.035,note=melody[musicIndex];musicNote(note,.19,'square',.012,now);if(musicIndex%4===0){const chord=(musicIndex/4)|0;musicNote(bass[chord],.42,'triangle',.022,now);musicNote(arp[chord],.18,'triangle',.009,now+.12)}musicIndex=(musicIndex+1)%melody.length};tick();musicTimer=setInterval(tick,step*1000)}catch{}}
@@ -154,6 +176,20 @@
   function loop(t){const dt=Math.min((t-last)/1000||0,.035);last=t;update(dt);draw(dt);requestAnimationFrame(loop)}requestAnimationFrame(loop);
   if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 })();
+</script>
+<script>
+{
+  // Keep the shell exactly the visible screen height (handles mobile browser bars and rotation).
+  const root=document.documentElement,shell=document.querySelector('.game-shell'),roster=document.getElementById('roster');
+  const setH=()=>{const h=window.visualViewport?visualViewport.height:innerHeight;root.style.setProperty('--app-h',Math.round(h)+'px');window.scrollTo(0,0)};
+  setH();addEventListener('resize',setH);addEventListener('orientationchange',()=>setTimeout(setH,250));if(window.visualViewport)visualViewport.addEventListener('resize',setH);
+  // Fit all creatures in the picker at once: choose the column count that gives the largest sprites.
+  const fit=()=>{const n=roster.children.length;if(!n||!roster.clientHeight)return;const gap=6,w=roster.clientWidth-4,h=roster.clientHeight-4;let best={sp:0,c:4,th:60};
+    for(let c=3;c<=9;c++){const rows=Math.ceil(n/c),tw=(w-gap*(c-1))/c,th=Math.floor((h-gap*(rows-1))/rows),label=th>86?30:16,sp=Math.floor(Math.min(tw-8,th-label-6));if(sp>best.sp)best={sp,c,th}}
+    roster.style.gridTemplateColumns='repeat('+best.c+',minmax(0,1fr))';roster.style.gridAutoRows=best.th+'px';roster.style.gap=gap+'px';roster.style.setProperty('--sp',Math.max(18,best.sp)+'px');roster.classList.toggle('compact',best.th<=86)};
+  const ro=new ResizeObserver(fit);ro.observe(roster);const mo=new MutationObserver(fit);mo.observe(roster,{childList:true});
+  document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+}
 </script>
 </body>
 </html>
